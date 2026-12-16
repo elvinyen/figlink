@@ -1,0 +1,71 @@
+<meta charset="utf-8">
+<style>
+body{font:12px system-ui;margin:16px;color:var(--figma-color-text,#333);background:var(--figma-color-bg,#fff)}
+b{font-size:14px}p{overflow-wrap:anywhere}button{font:inherit;padding:6px 10px;margin-right:6px}
+</style>
+<b id="state" role="status">正在连接…</b>
+<p id="file"></p><p id="pairing" hidden></p>
+<button id="hide">隐藏面板并继续运行</button><button id="stop">断开</button>
+<script>
+const id=crypto.getRandomValues(new Uint32Array(4)).join('-')
+const state=document.querySelector('#state')
+const fileLabel=document.querySelector('#file')
+const bridgeMessage=message=>parent.postMessage({pluginMessage:message},'*')
+let socket,metadata,device,retry=250,timeout
+const pairing=document.querySelector("#pairing")
+function send(message){
+  if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(message))
+}
+onmessage=event=>{
+  const message=event.data?.pluginMessage
+  if(!message)return
+  if(message.type==='device'){
+    if(device)return
+    device=message.token
+    connect()
+  }else if(message.type==='file'){
+    metadata=message
+    fileLabel.textContent=message.name+' · '+message.page
+    send({...metadata,type:'hello',id})
+  }else if(message.id)send(message)
+}
+document.querySelector('#hide').onclick=()=>bridgeMessage({op:'hide'})
+document.querySelector('#stop').onclick=()=>bridgeMessage({op:'stop'})
+function connect(){
+  const connection=new WebSocket('ws://localhost:38474/ws',device)
+  socket=connection
+  timeout=setTimeout(()=>connection.close(),5000)
+  connection.onopen=()=>{
+    if(metadata)send({...metadata,type:'hello',id})
+    else bridgeMessage({op:'file'})
+  }
+  connection.onmessage=event=>{
+    const message=JSON.parse(event.data)
+    if(message.type==='pair'){
+      clearTimeout(timeout)
+      pairing.hidden=false
+      pairing.textContent='首次连接：请让 Codex 配对 '+message.code
+      state.textContent='等待首次配对'
+    }else if(message.type==='paired'){
+      if(metadata)send({...metadata,type:'hello',id})
+      else bridgeMessage({op:'file'})
+    }else if(message.type==='ready'){
+      pairing.hidden=true
+      clearTimeout(timeout)
+      retry=250
+      state.textContent='● 已连接'
+    }else bridgeMessage(message)
+  }
+  connection.onclose=()=>{
+    clearTimeout(timeout)
+    pairing.hidden=true
+    state.textContent='正在重连…'
+    setTimeout(connect,retry)
+    retry=Math.min(retry*2,3000)
+  }
+}
+const random=crypto.getRandomValues(new Uint8Array(32))
+const candidate='relay-'+Array.from(random,value=>value.toString(16).padStart(2,'0')).join('')
+bridgeMessage({op:'device',candidate})
+
+</script>

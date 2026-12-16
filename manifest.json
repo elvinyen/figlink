@@ -1,0 +1,20 @@
+{
+  "name": "FigLink",
+  "id": "1686210611982179046",
+  "api": "1.0.0",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "main": "code.js",
+  "ui": "ui.html",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:38474",
+      "ws://localhost:38474"
+    ]
+  }
+}

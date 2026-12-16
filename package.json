@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "ws": "^8.23.3"
+  },
+  "name": "figlink",
+  "version": "0.4.0",
+  "description": "Local MCP bridge for Figma Design",
+  "bin": {
+    "figlink": "mcp.mjs"
+  },
+  "files": [
+    "mcp.mjs",
+    "bridge.mjs",
+    "paths.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
